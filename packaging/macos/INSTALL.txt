@@ -1,0 +1,35 @@
+Superalloy 3 for macOS — wavRely Mastering Systems
+Universal binary (Intel x86_64 + Apple Silicon arm64), macOS 11 or newer.
+@SIGNED@
+
+This folder holds two formats of the same plug-in:
+  Superalloy 3.component   Audio Unit — Logic Pro, MainStage, GarageBand and other AU hosts
+  Superalloy 3.vst3        VST3       — Ableton Live, Cubase, Nuendo, Reaper, Studio One, ...
+Logic Pro does not load VST3. Logic users need the .component.
+
+INSTALL (recommended — installs both formats and fixes the macOS download block)
+  1. Open Terminal (Applications > Utilities > Terminal).
+  2. Type  bash  followed by one space. Do not press Return yet.
+  3. Drag "Install.command" from this folder into the Terminal window, then press Return.
+  4. Enter your Mac login password when asked (nothing appears while you type).
+  The installer copies the Audio Unit to /Library/Audio/Plug-Ins/Components/ and the VST3 to
+  /Library/Audio/Plug-Ins/VST3/, clears the quarantine flag, and runs Apple's auval check.
+  It ends with "Done." when everything passed.
+
+  Double-clicking Install.command also works if macOS allows it. If macOS says it cannot
+  verify the file, use the Terminal steps above instead.
+
+AFTER INSTALLING
+  Logic Pro: Settings > Plug-in Manager, select "wavRely Mastering Systems",
+             click "Reset & Rescan Selection". Then quit and reopen Logic.
+  Other hosts: rescan plug-ins.
+
+MANUAL INSTALL (if you prefer not to run the script)
+  Copy "Superalloy 3.component" to /Library/Audio/Plug-Ins/Components/
+  Copy "Superalloy 3.vst3"      to /Library/Audio/Plug-Ins/VST3/
+  Then, in Terminal, run both lines exactly as written:
+    sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/Superalloy 3.component"
+    sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Superalloy 3.vst3"
+  "No such file" means the plug-in is not at that path — check where you copied it.
+
+The *_macos_arm64.txt files are the test reports for this exact build.

@@ -1,0 +1,104 @@
+Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release/VST3/Superalloy 3.vst3
+  [PASS] VST3 found and described  Superalloy 3 0.1.0 by wavRely Mastering Systems
+
+44.1 kHz, block 441, single precision
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Reports 46.4 ms latency  2047 samples = 46.417 ms
+  [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
+  [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
+  [PASS] Metal reaches the DSP: 10 kHz GR, Copper < René 41 (eddy screening)  1.048 dB vs 2.004 dB
+  [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
+  [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
+  [PASS] No click on a Metal change, entering or leaving bypass  max step in fades 0.49753 vs programme 0.61394
+  [PASS] Saved state recalls Metal, Drive, Bypass and the SC EQ  René 41 / +18.00 dB / HP 18 dB/oct / Bypass 1
+  [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
+  [PASS] Sidechain bus: stereo main + stereo sidechain accepted  4 input channels
+  [PASS] Key External: a 0 dBFS sidechain compresses a -40 dBFS main (René 41, Drive +12)  2.092 dB (curve 2.091)
+  [PASS] Key External, silent sidechain: no GR on a 0 dBFS main, bit for bit  max |out - in| = 0
+  [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
+  [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
+  [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+
+96.0 kHz, block 512, single precision
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Reports 46.4 ms latency  4456 samples = 46.417 ms
+  [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
+  [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
+  [PASS] Metal reaches the DSP: 10 kHz GR, Copper < René 41 (eddy screening)  1.048 dB vs 2.004 dB
+  [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
+  [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
+  [PASS] No click on a Metal change, entering or leaving bypass  max step in fades 0.24807 vs programme 0.32414
+  [PASS] Saved state recalls Metal, Drive, Bypass and the SC EQ  René 41 / +18.00 dB / HP 18 dB/oct / Bypass 1
+  [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
+  [PASS] Sidechain bus: stereo main + stereo sidechain accepted  4 input channels
+  [PASS] Key External: a 0 dBFS sidechain compresses a -40 dBFS main (René 41, Drive +12)  2.092 dB (curve 2.091)
+  [PASS] Key External, silent sidechain: no GR on a 0 dBFS main, bit for bit  max |out - in| = 0
+  [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
+  [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
+  [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+
+48.0 kHz, block 480, double precision
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Reports 46.4 ms latency  2228 samples = 46.417 ms
+  [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
+  [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
+  [PASS] Metal reaches the DSP: 10 kHz GR, Copper < René 41 (eddy screening)  1.047 dB vs 2.004 dB
+  [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
+  [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
+  [PASS] No click on a Metal change, entering or leaving bypass  max step in fades 0.41818 vs programme 0.54945
+  [PASS] Saved state recalls Metal, Drive, Bypass and the SC EQ  René 41 / +18.00 dB / HP 18 dB/oct / Bypass 1
+  [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
+  [PASS] Sidechain bus: stereo main + stereo sidechain accepted  4 input channels
+  [PASS] Key External: a 0 dBFS sidechain compresses a -40 dBFS main (René 41, Drive +12)  2.092 dB (curve 2.091)
+  [PASS] Key External, silent sidechain: no GR on a 0 dBFS main, bit for bit  max |out - in| = 0
+  [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
+  [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
+  [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+
+352.8 kHz, block 512, single precision
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Reports 46.4 ms latency  16376 samples = 46.417 ms
+  [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
+  [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
+  [PASS] Metal reaches the DSP: 10 kHz GR, Copper < René 41 (eddy screening)  1.047 dB vs 2.004 dB
+  [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
+  [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
+  [PASS] No click on a Metal change, entering or leaving bypass  max step in fades 0.07499 vs programme 0.09579
+  [PASS] Saved state recalls Metal, Drive, Bypass and the SC EQ  René 41 / +18.00 dB / HP 18 dB/oct / Bypass 1
+  [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
+  [PASS] Sidechain bus: stereo main + stereo sidechain accepted  4 input channels
+  [PASS] Key External: a 0 dBFS sidechain compresses a -40 dBFS main (René 41, Drive +12)  2.092 dB (curve 2.091)
+  [PASS] Key External, silent sidechain: no GR on a 0 dBFS main, bit for bit  max |out - in| = 0
+  [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
+  [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
+  [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+
+352.8 kHz, block 512, double precision
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Reports 46.4 ms latency  16376 samples = 46.417 ms
+  [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
+  [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
+  [PASS] Metal reaches the DSP: 10 kHz GR, Copper < René 41 (eddy screening)  1.047 dB vs 2.004 dB
+  [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
+  [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
+  [PASS] No click on a Metal change, entering or leaving bypass  max step in fades 0.07499 vs programme 0.09579
+  [PASS] Saved state recalls Metal, Drive, Bypass and the SC EQ  René 41 / +18.00 dB / HP 18 dB/oct / Bypass 1
+  [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
+  [PASS] Sidechain bus: stereo main + stereo sidechain accepted  4 input channels
+  [PASS] Key External: a 0 dBFS sidechain compresses a -40 dBFS main (René 41, Drive +12)  2.092 dB (curve 2.091)
+  [PASS] Key External, silent sidechain: no GR on a 0 dBFS main, bit for bit  max |out - in| = 0
+  [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
+  [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
+  [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+
+RESULT: ALL CHECKS PASSED (0 failures)

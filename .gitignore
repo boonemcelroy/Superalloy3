@@ -1,0 +1,7 @@
+build/
+build-*/
+out/
+*.log
+.DS_Store
+.vs/
+__pycache__/

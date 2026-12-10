@@ -1,0 +1,131 @@
+verifySuperalloy3 — Superalloy 3 v0.1 engine
+
+A  Static curve (Arrott-Noakes, 3D Heisenberg exponents) and ONSET
+  [PASS] A1 GR table vs closed form, 20 000 random fields               max error 5.93e-06 dB
+  [PASS] A2 ONSET: steady 0 dBFS 100 Hz sine at Drive 0 = 0.100 dB GR   0.10011 dB
+  [PASS] A3 Drive +6/+12/+18/+24 on the curve (brief 4.4: 0.55/2.09/4.94/8.62) 0.5545 / 2.0924 / 4.9431 / 8.6268 dB (curve 0.5540 / 2.0912 / 4.9412 / 8.6246)
+  [PASS] A4 Drive -12 = 0.00 dB (brief 4.4)                             0.00245 dB
+  [PASS] A5 GR measured at 100 Hz equals the GR readout (Inconel 718)   measured 2.0924, readout 2.0925 dB
+
+B  Latency, null at rest, superconductor (every supported rate)
+  [PASS] B1 44.1 kHz: below the GR floor, output = input delayed 2047   bit-exact, 46.417 ms, x4 oversampling
+  [PASS] B2 44.1 kHz: superconductor at Drive +24, 0 dBFS               bit-exact null reference
+  [PASS] B1 48.0 kHz: below the GR floor, output = input delayed 2228   bit-exact, 46.417 ms, x4 oversampling
+  [PASS] B2 48.0 kHz: superconductor at Drive +24, 0 dBFS               bit-exact null reference
+  [PASS] B1 88.2 kHz: below the GR floor, output = input delayed 4094   bit-exact, 46.417 ms, x2 oversampling
+  [PASS] B2 88.2 kHz: superconductor at Drive +24, 0 dBFS               bit-exact null reference
+  [PASS] B1 96.0 kHz: below the GR floor, output = input delayed 4456   bit-exact, 46.417 ms, x2 oversampling
+  [PASS] B2 96.0 kHz: superconductor at Drive +24, 0 dBFS               bit-exact null reference
+  [PASS] B1 176.4 kHz: below the GR floor, output = input delayed 8188  bit-exact, 46.417 ms, x1 oversampling
+  [PASS] B2 176.4 kHz: superconductor at Drive +24, 0 dBFS              bit-exact null reference
+  [PASS] B1 192.0 kHz: below the GR floor, output = input delayed 8912  bit-exact, 46.417 ms, x1 oversampling
+  [PASS] B2 192.0 kHz: superconductor at Drive +24, 0 dBFS              bit-exact null reference
+  [PASS] B1 352.8 kHz: below the GR floor, output = input delayed 16376 bit-exact, 46.417 ms, x1 oversampling
+  [PASS] B2 352.8 kHz: superconductor at Drive +24, 0 dBFS              bit-exact null reference
+  [PASS] B1 384.0 kHz: below the GR floor, output = input delayed 17824 bit-exact, 46.417 ms, x1 oversampling
+  [PASS] B2 384.0 kHz: superconductor at Drive +24, 0 dBFS              bit-exact null reference
+
+C  Matched threshold and depth (ruling 2): steady 0 dBFS 100 Hz, Drive +12
+  [PASS] C1 all 14 metals reach the same low-frequency GR               2.0924 … 2.0925 dB
+
+D  Timing through the metal (ruling 3), one release (R2-5), slower when hot (ruling 4)
+      Silver — Ohno Continuous Cast 7N                 25 °C  R x1.0000  attack     0.369 ms law   release      61.5 ms (law      61.5)
+      Copper — Grade 1 6N OFC                          25 °C  R x1.0000  attack     0.390 ms law   release      65.0 ms (law      65.0)
+      Gold — pure                                      25 °C  R x1.0000  attack     0.515 ms law   release      85.8 ms (law      85.8)
+      Rhodium                                            25 °C  R x1.0000  attack     1.000 ms law   release     166.7 ms (law     166.7)
+      Iridium                                            25 °C  R x1.0000  attack     1.140 ms law   release     189.9 ms (law     189.9)
+      Platinum-Iridium 10 (kilogram-prototype alloy)     25 °C  R x1.0000  attack     5.814 ms meas  release     969.0 ms (law     969.0)
+      Monel 400                                          25 °C  R x1.0000  attack    12.325 ms meas  release    2054.3 ms (law    2054.3)
+      Haynes 188                                         25 °C  R x1.0000  attack    23.487 ms meas  release    3914.7 ms (law    3914.7)
+      MP35N                                              25 °C  R x1.0000  attack    23.952 ms meas  release    3992.2 ms (law    3992.2)
+      Waspaloy                                           25 °C  R x1.0000  attack    28.371 ms meas  release    4728.7 ms (law    4728.7)
+      Inconel 718                                        25 °C  R x1.0000  attack    28.836 ms meas  release    4806.2 ms (law    4806.2)
+      Hastelloy C-276                                    25 °C  R x1.0000  attack    29.301 ms meas  release    4883.7 ms (law    4883.7)
+      Inconel 625                                        25 °C  R x1.0000  attack    29.999 ms meas  release    5000.0 ms (law    5000.0)
+      René 41                                           25 °C  R x1.0000  attack    29.999 ms meas  release    5000.0 ms (law    5000.0)
+      Copper — Grade 1 6N OFC                         525 °C  R x2.9500  attack     1.151 ms law   release     191.9 ms (law     191.9)
+      Copper — Grade 1 6N OFC                        1070 °C  R x5.0739  attack     1.980 ms law   release     330.0 ms (law     330.0)
+      Inconel 718                                       525 °C  R x1.0887  attack    31.394 ms meas  release    5232.6 ms (law    5232.6)
+      Inconel 625                                       600 °C  R x1.0678  attack    32.033 ms meas  release    5339.1 ms (law    5339.1)
+      Haynes 188                                        600 °C  R x1.1358  attack    26.676 ms meas  release    4446.2 ms (law    4446.2)
+      Monel 400                                         800 °C  R x1.4094  attack    17.371 ms meas  release    2895.3 ms (law    2895.3)
+  [PASS] D1 field = RC law on the Hilbert envelope, every sample        bit-identical in all 20 cases
+  [PASS] D2 release time constant = k R(T) C, measured                  max deviation 9.6e-12 (Hastelloy C-276 25 °C)
+  [PASS] D3 release is a single exponential (log-linear residual)       max 1.8e-12
+  [PASS] D4 attack time constant = R(T) C, measured (attacks >= 5 ms)   max deviation 0.005 % (Inconel 625 600 °C)
+  [PASS] D5 slowdown factors: copper x2.95 dull red, x5.07 at cap; 718 x1.09 matches brief 4.8
+
+E  Eddy screening (R2-1, R3-1) against the Bessel truth (Mittag-Leffler series)
+  [PASS] E1 designed response vs truth, 20 Hz-20 kHz, GR <= 24 dB, 25 °C-cap max 0.0450 dB (Iridium, 525 °C, GR 24.0, 20000 Hz, 176.4 kHz)
+  [PASS] E2 44.1 kHz end to end (x4), 8 metals, GR 3 and 6 dB           max 0.0434 dB (Rhodium, GR 6.02, 501 Hz)
+  [PASS] E2 96.0 kHz end to end (x2), 8 metals, GR 3 and 6 dB           max 0.0434 dB (Rhodium, GR 6.02, 501 Hz)
+  [PASS] E2 352.8 kHz end to end (x1), 8 metals, GR 3 and 6 dB          max 0.0433 dB (Rhodium, GR 6.02, 501 Hz)
+      Silver — Ohno Continuous Cast 7N             corner     331 Hz:  6.00  5.97  5.74  4.26  3.01  3.16  3.11
+      Copper — Grade 1 6N OFC                      corner     350 Hz:  6.00  5.97  5.77  4.36  3.01  3.17  3.12
+      Gold — pure                                  corner     462 Hz:  6.00  5.98  5.86  4.86  3.10  3.19  3.13
+      Rhodium                                        corner     897 Hz:  6.00  6.00  5.96  5.62  4.06  3.06  3.19
+      Iridium                                        corner    1022 Hz:  6.00  6.00  5.97  5.70  4.31  3.02  3.19
+      Platinum-Iridium 10 (kilogram-prototype alloy) corner    5215 Hz:  6.00  6.00  6.00  5.99  5.89  5.05  3.80
+      Monel 400                                      corner   11055 Hz:  6.00  6.00  6.00  6.00  5.98  5.74  5.13
+      Haynes 188                                     corner   21067 Hz:  6.00  6.00  6.00  6.00  5.99  5.93  5.72
+      Inconel 718                                    corner   25864 Hz:  6.00  6.00  6.00  6.00  6.00  5.95  5.81
+      René 41                                       corner   26907 Hz:  6.00  6.00  6.00  6.00  6.00  5.95  5.82
+  [PASS] E3 truth reproduces table 4.6 (Pt-Ir row corrected, see record) max 0.0049 dB (Haynes 188 at 10000 Hz: 5.925 vs brief 5.93)
+
+F  FIR Hilbert detector (R2-4, R3-2), convolver, oversampler
+  [PASS] F1 44.1 kHz: quadrature gain 20 Hz-20 kHz (N 3999)             max |error| 0.0175 dB at 22.8 Hz; 100 Hz 0.0036, 1 kHz 0.0001
+  [PASS] F1 48.0 kHz: quadrature gain 20 Hz-20 kHz (N 4361)             max |error| 0.0175 dB at 22.8 Hz; 100 Hz 0.0037, 1 kHz 0.0003
+  [PASS] F1 88.2 kHz: quadrature gain 20 Hz-20 kHz (N 8173)             max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0038, 1 kHz 0.0001
+  [PASS] F1 96.0 kHz: quadrature gain 20 Hz-20 kHz (N 8897)             max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0038, 1 kHz 0.0001
+  [PASS] F1 176.4 kHz: quadrature gain 20 Hz-20 kHz (N 16377)           max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0037, 1 kHz 0.0003
+  [PASS] F1 192.0 kHz: quadrature gain 20 Hz-20 kHz (N 17825)           max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0037, 1 kHz 0.0003
+  [PASS] F1 352.8 kHz: quadrature gain 20 Hz-20 kHz (N 32753)           max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0037, 1 kHz 0.0003
+  [PASS] F1 384.0 kHz: quadrature gain 20 Hz-20 kHz (N 35649)           max |error| 0.0175 dB at 22.2 Hz; 100 Hz 0.0037, 1 kHz 0.0003
+  [PASS] F2 partitioned convolver = direct FIR, one block late          max error 4.41e-13
+  [PASS] F3 zero-latency convolver (detector) = direct FIR, no delay    max error 4.26e-13
+  [PASS] F4 44.1 kHz: x4 round trip is a whole 97-sample delay          gain error 1.6e-05 dB, residual delay 3.0e-13 samples (100 Hz-19 kHz)
+  [PASS] F4 96.0 kHz: x2 round trip is a whole 16-sample delay          gain error 8.7e-06 dB, residual delay 3.2e-13 samples (100 Hz-19 kHz)
+
+G  Sidechain EQ (R2-6): Butterworth 12/18/24 dB/oct, bell
+  [PASS] G1 HP/LP = bilinear Butterworth of order 2/3/4 (to -60 dB)     max deviation 1.6e-09 dB (HP 24 dB/oct at 20 Hz, f 13 Hz)
+  [PASS] G2 -3.01 dB at the corner                                      -3.01030 dB
+  [PASS] G3 bell: +9 dB at 2 kHz (Q 2), -18 dB at 300 Hz (Q 10)         9.000000 / -18.000000 dB
+
+H  Open sidechain: internal, external key, Listen (R3-3)
+  [PASS] H1 loud main, silent external key: no GR, output exact         GR 0.000000 dB, bit-exact
+  [PASS] H2 quiet main, 0 dBFS external key at Drive +24: 8.62 dB       GR 8.6268 dB (curve 8.6246)
+  [PASS] H3 Listen: output = SC-EQ'd key, delayed by the latency        bit-exact
+  [PASS] H4 linked stereo: both channels take the louder one's GR       L -2.0923 dB, R -2.0923 dB
+
+I  Output never falls as input rises (P7)
+  [PASS] I1 static curve monotonic, -40 … +20 dBFS (copper, Drive +12) smallest 1 dB step out 0.2798 dB
+  [PASS] I2 ratio below the critical exponent δ = 4.78                 steepest 1 dB step 3.57:1
+
+J  Switching, bounds, determinism
+  [PASS] J1 metal changed every 110 ms, second change mid-fade: no clicks max 2nd difference 1.560e-04 vs steady 1.827e-04
+  [PASS] J2 +40 dBFS at Drive +24: finite, never above the input        peak 1.4914 (input 100)
+  [PASS] J3 bit-identical across block sizes (100 / 400) incl. glides   identical
+  [PASS] J4 bit-identical on rerun                                      identical
+  [PASS] J5 Output +6 dB is a pure gain                                 6.0000000000 dB
+
+K  Heat, glow and gate readout (R2-7, R3-5, ruling 5)
+  [PASS] K1 steady 0 dBFS sine at Drive +12 = 525 °C (Draper point)    525.00 °C; +18: 868 °C, +24: 1347 °C
+  [PASS] K2 running engine: 525 °C, thermal time constant 0.2 s (R2-7) 525.000 °C, tau 0.2012 s (step to 522.6 °C)
+  [PASS] K3 every metal heats into its range at the same drive (R3-5)   copper 525.000 °C, Inconel 718 525.000 °C
+  [PASS] K4 silver stops 15 K below its melting point (DEL-7)           946.80 °C (melts 961.8 °C)
+  [PASS] K5 superconductor never heats                                  25.00 °C
+  [PASS] K6 an idle winding cools toward 25 °C                         copper 525.0 °C, 3 s later 74.3 °C
+  [PASS] K7 gate at 25 °C = Superalloy 2 ladder                        C-276 60.00, 718 27.25, Waspaloy 8.29, Cu 54.49, Monel -2.63 kV
+  [PASS] K8 gate re-locks with heat: 718 47.76 kV at 525 °C; Cu fixed  47.765 kV
+  [PASS] K9 bus: 60 kV at ONSET, 950.9 kV at +24; step-up 1:3,454 … 1:54,746 950.9 kV, 1:3454, 1:54746
+
+L  Rate independence
+  [PASS] L1 steady GR at Drive +12 across 44.1-384 kHz                  2.0922 … 2.0923 dB
+
+M  CPU (this machine; stereo, steady compression, copper)
+        44.1 kHz (x4):   925 ns per sample per channel,   8.2 % of one core
+        96.0 kHz (x2):   583 ns per sample per channel,  11.2 % of one core
+       192.0 kHz (x1):   400 ns per sample per channel,  15.4 % of one core
+       352.8 kHz (x1):   554 ns per sample per channel,  39.1 % of one core
+
+RESULT: ALL TESTS PASSED (68 checks, 0 failed, 37 s)
