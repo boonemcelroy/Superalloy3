@@ -139,7 +139,10 @@ if (WAVRELY_BUILD_HOSTCHECK)
     target_compile_definitions (hostcheckSuperalloy3 PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries (hostcheckSuperalloy3 PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_extra)
     if (MSVC)
-        target_compile_options (hostcheckSuperalloy3 PRIVATE /utf-8)
+        target_compile_options (hostcheckSuperalloy3 PRIVATE /fp:precise /utf-8)
+    else ()
+        # its references (SC EQ, curve) must round exactly as the plugin does: no FMA contraction
+        target_compile_options (hostcheckSuperalloy3 PRIVATE -fno-fast-math -ffp-contract=off)
     endif ()
 endif ()
 
