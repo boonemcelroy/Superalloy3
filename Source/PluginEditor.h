@@ -1,19 +1,23 @@
 /*
   ==============================================================================
-    Superalloy 3 — PluginEditor.h
-    A heat-tinted Inconel face (560 × 300):
-      METAL dropdown and BYPASS switch on the top row;
-      DRIVE, a wide slider whose track carries the three zones — GREEN below
-      ONSET (no compression), VERGE up to +12 dB (compressing, below a visible
-      glow), GLOW above (dull red at +12, cherry near +18, orange near +24 on a
-      steady 0 dBFS sine) — with the bus voltage and step-up beside it;
-      the readouts: gain reduction with the zone the programme is actually in,
-      and the winding (a transformer emblem lit by the winding temperature as a
-      blackbody, the temperature, the gate voltage re-locked to that heat);
-      OUTPUT and the SIDECHAIN fold-out button on the bottom row.
-    The SIDECHAIN fold-out: Key (Internal / External), SC Listen, high-pass and
-    low-pass (Off / 12 / 18 / 24 dB/oct with frequency), and a peaking bell
-    (frequency, gain, Q).
+    Superalloy 3 — PluginEditor.h (v0.2)
+    1000 x 640 logical, resizable 70-160 % at a fixed aspect ratio; the size is
+    saved with the session.
+
+      Faceplate  Rendered in Blender (Cycles): graphite anodised aluminium,
+                 diamond-cut chamfers, silk-screened legends, recessed glass
+                 displays, slotted fader beds (Resources/UI, render/panel_plate.py).
+      Header     METAL, EQ (Superalloy 2 at Gate Below), BYPASS.
+      Hero       The full chain rendered in Blender (render/hero_scene.py): T1
+                 step-up, the gated metal (a toroidal winding between two 60 kV
+                 gate electrodes), T2 step-down. The windings take the selected
+                 metal's colour and glow live from the winding temperature: the
+                 blackbody colour and brightness, added in linear light over the
+                 render with its spill on the stage and the porcelain and its
+                 bloom. Callouts: step-up and bus voltage, gate voltage, winding
+                 temperature. The SIDECHAIN fold-out opens over it.
+      Panel      DRIVE and OUTPUT on rendered fader caps; gain reduction (LED
+                 bar, number, peak hold, the zone the programme is in); SIDECHAIN.
   ==============================================================================
 */
 #pragma once
@@ -21,6 +25,21 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"
+#include <array>
+#include <vector>
+
+namespace s3ui
+{
+    enum class Weight { regular, medium, semibold };
+    juce::Font font (float height, Weight weight = Weight::medium, float tracking = 0.0f);
+
+    // Barlow Semi Condensed (SIL OFL 1.1), embedded; shared while any editor is open
+    struct FontSet
+    {
+        FontSet();
+        std::array<juce::Typeface::Ptr, 3> faces;
+    };
+}
 
 class SuperalloyLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -31,10 +50,16 @@ public:
     juce::Font getComboBoxFont (juce::ComboBox&) override;
     void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
     juce::Font getPopupMenuFont() override;
+    void drawPopupMenuBackground (juce::Graphics&, int width, int height) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height,
                            float sliderPos, float minSliderPos, float maxSliderPos,
                            juce::Slider::SliderStyle, juce::Slider&) override;
-    int getSliderThumbRadius (juce::Slider&) override { return 7; }
+    int getSliderThumbRadius (juce::Slider&) override;
+    juce::Font getLabelFont (juce::Label&) override;
+
+private:
+    const juce::Image& faderCap (bool twoX);
+    std::array<juce::Image, 2> caps;
 };
 
 //==============================================================================
@@ -44,7 +69,7 @@ class SegmentSwitch final : public juce::Component
 {
 public:
     SegmentSwitch (juce::RangedAudioParameter& param, juce::StringArray segmentLabels,
-                   const juce::String& title, const juce::String& description, float fontSize = 13.0f);
+                   const juce::String& title, const juce::String& description);
 
     void paint (juce::Graphics&) override;
     void mouseUp (const juce::MouseEvent&) override;
@@ -57,14 +82,26 @@ private:
 
     juce::ParameterAttachment attachment;
     juce::StringArray labels;
-    float fontSize;
     int current = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SegmentSwitch)
 };
 
 //==============================================================================
-// Horizontal slider with a detent: values within ±0.3 of `detent` snap to it.
+// A latching key with an LED, bound to a bool parameter (EQ, Bypass); it sits in
+// its pocket in the faceplate.
+class LedToggle final : public juce::Button
+{
+public:
+    LedToggle (const juce::String& caption, const juce::String& subCaption, juce::Colour ledColour);
+    void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+private:
+    juce::String sub;
+    juce::Colour led;
+};
+
+//==============================================================================
+// Horizontal fader with a detent: values within 0.3 dB of `detent` snap to it.
 class DetentSlider final : public juce::Slider
 {
 public:
@@ -78,7 +115,7 @@ private:
 };
 
 //==============================================================================
-// Toggle that opens and closes the sidechain fold-out; its caption shows the key.
+// Opens and closes the sidechain fold-out; its caption shows the key.
 class FoldButton final : public juce::Button
 {
 public:
@@ -88,7 +125,39 @@ public:
 };
 
 //==============================================================================
-// The fold-out panel for the open sidechain.
+// The rendered chain with the live glow, composed in linear light.
+class HeroView final : public juce::Component
+{
+public:
+    HeroView();
+    ~HeroView() override;
+
+    // metal, winding temperature (°C), drive (dB): repaints only what changed
+    void setState (int metal, double tempC, double driveDb);
+    void paint (juce::Graphics&) override;
+
+    // compose one level now, off-screen; returns its frame (tests, snapshots, timing)
+    const juce::Image& composeForTest (bool twoX, int metal, double tempC);
+
+    // the winding's glow gain: added radiance = kGain * brightness(T) * colour(T) * glow layer
+    static constexpr float kGain = 1.9f;
+
+private:
+    struct Level;
+    Level& level (bool twoX);
+    void prepareMetal (Level&, int metal);
+    void compose (Level&, double tempC);
+    void drawCallouts (juce::Graphics&);
+
+    std::array<std::unique_ptr<Level>, 2> levels;
+    int metal = 2;
+    double tempC = 25.0, driveDb = 0.0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HeroView)
+};
+
+//==============================================================================
+// The sidechain fold-out, over the hero: key, listen, high-pass, low-pass, bell.
 class SidechainPanel final : public juce::Component
 {
 public:
@@ -112,6 +181,54 @@ private:
 };
 
 //==============================================================================
+// Everything at its logical size (1000 x 640); the editor scales it.
+class EditorCanvas final : public juce::Component
+{
+public:
+    explicit EditorCanvas (Superalloy3AudioProcessor&);
+    ~EditorCanvas() override;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+    void tick();                                      // meters and glow, from the editor's timer
+    void setMetersForSnapshot (float grDb, float tempC, bool openSidechain);
+    HeroView& getHero() noexcept { return hero; }
+
+private:
+    void updateFoldCaption();
+    void paintGainReduction (juce::Graphics&);
+    const juce::Image& plate (bool twoX);
+
+    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    juce::SharedResourcePointer<s3ui::FontSet> fonts;        // first: outlives every child
+    Superalloy3AudioProcessor& processorRef;
+    SuperalloyLookAndFeel lnf;
+    std::array<juce::Image, 2> plates;
+
+    juce::ComboBox metalBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> metalAttachment;
+    LedToggle eqButton, bypassButton;
+    std::unique_ptr<ButtonAttachment> eqAttachment, bypassAttachment;
+    DetentSlider driveSlider { 0.0 }, outputSlider { 0.0 };
+    std::unique_ptr<SliderAttachment> driveAttachment, outputAttachment;
+    std::unique_ptr<juce::Label> driveReadout, outputReadout;   // the display windows: click to type
+    HeroView hero;
+    FoldButton fold;
+    SidechainPanel sidechain;
+
+    std::atomic<float>* metalParam = nullptr;
+    std::atomic<float>* keyParam = nullptr;
+    std::atomic<float>* driveParam = nullptr;
+    float grShown = 0.0f, grHold = 0.0f, tempShown = 25.0f;
+    int holdTicks = 0;
+    bool keyPresent = false, snapshotMode = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EditorCanvas)
+};
+
+//==============================================================================
 class Superalloy3AudioProcessorEditor final : public juce::AudioProcessorEditor,
                                               private juce::Timer
 {
@@ -122,35 +239,21 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int kWidth = 560, kHeight = 300;
+    static constexpr int kWidth = 1000, kHeight = 640;
+    static constexpr int kMinWidth = 700, kMaxWidth = 1600;
 
-    // incandescence of the winding: colour and opacity at a temperature (°C)
+    // incandescence of the winding at a temperature (°C), for text and swatches
     static juce::Colour glowColour (double tempC);
 
-    // meter values for an off-screen snapshot (normally fed by the timer)
-    void setMetersForSnapshot (float grDb, float tempC, bool openSidechain);
+    void setMetersForSnapshot (float grDb, float tempC, bool openSidechain) { canvas.setMetersForSnapshot (grDb, tempC, openSidechain); }
+    HeroView& getHero() noexcept { return canvas.getHero(); }
 
 private:
     void timerCallback() override;
-    void updateFoldCaption();
 
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     Superalloy3AudioProcessor& processorRef;
-    SuperalloyLookAndFeel lnf;
-    juce::Image background;
-
-    juce::ComboBox metalBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> metalAttachment;
-    DetentSlider driveSlider { 0.0 }, outputSlider { 0.0 };
-    std::unique_ptr<SliderAttachment> driveAttachment, outputAttachment;
-    SegmentSwitch bypass;
-    FoldButton fold;
-    SidechainPanel sidechain;
-
-    std::atomic<float>* metalParam = nullptr;
-    std::atomic<float>* keyParam = nullptr;
-    float grShown = 0.0f, tempShown = 25.0f;
-    bool keyPresent = false;
+    EditorCanvas canvas;
+    bool sizeRestored = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Superalloy3AudioProcessorEditor)
 };

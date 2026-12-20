@@ -1,3 +1,8 @@
 # Windows scripts must keep CRLF line endings (cmd mis-reads labels with LF only)
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+# Rendered assets and fonts are binary
+*.jpg binary
+*.png binary
+*.ttf binary

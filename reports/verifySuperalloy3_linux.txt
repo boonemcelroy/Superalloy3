@@ -122,10 +122,15 @@ K  Heat, glow and gate readout (R2-7, R3-5, ruling 5)
 L  Rate independence
   [PASS] L1 steady GR at Drive +12 across 44.1-384 kHz                  2.0922 … 2.0923 dB
 
-M  CPU (this machine; stereo, steady compression, copper)
-        44.1 kHz (x4):   925 ns per sample per channel,   8.2 % of one core
-        96.0 kHz (x2):   583 ns per sample per channel,  11.2 % of one core
-       192.0 kHz (x1):   400 ns per sample per channel,  15.4 % of one core
-       352.8 kHz (x1):   554 ns per sample per channel,  39.1 % of one core
+N  EQ placement (v0.2): a stage ahead of the compression is absorbed
+  [PASS] N1 44.1 kHz: main input 101 samples late, raw-input key: same output bit-identical, latency unchanged
+  [PASS] N1 96.0 kHz: main input 87 samples late, raw-input key: same output bit-identical, latency unchanged
+  [PASS] N1 352.8 kHz: main input 0 samples late, raw-input key: same output bit-identical, latency unchanged
 
-RESULT: ALL TESTS PASSED (68 checks, 0 failed, 37 s)
+M  CPU (this machine; stereo, steady compression, copper)
+        44.1 kHz (x4):   949 ns per sample per channel,   8.4 % of one core
+        96.0 kHz (x2):   554 ns per sample per channel,  10.6 % of one core
+       192.0 kHz (x1):   490 ns per sample per channel,  18.8 % of one core
+       352.8 kHz (x1):   561 ns per sample per channel,  39.6 % of one core
+
+RESULT: ALL TESTS PASSED (71 checks, 0 failed, 43 s)

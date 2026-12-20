@@ -1,12 +1,13 @@
 /*
   ==============================================================================
     Superalloy 3 — PluginProcessor.h
-    The 60 kV flux compressor. Host rate → s3::Engine (FIR Hilbert detector,
-    RC timing through the metal, Arrott–Noakes gain, eddy screening on an
-    oversampled difference path, winding heat) → true bypass (40 ms crossfade,
-    dry path delayed by the reported 46.4 ms latency).
+    The 60 kV flux compressor. Host rate → EQ (Superalloy 2 at Gate Below, full
+    sound, or the same latency as a pure delay) → s3::Engine (FIR Hilbert detector
+    keyed from the raw input, RC timing through the metal, Arrott–Noakes gain,
+    eddy screening on an oversampled difference path, winding heat) → true bypass
+    (40 ms crossfade, dry path = the raw input delayed by the reported 46.4 ms).
 
-    Face: Metal, Drive, Output, Bypass.
+    Face: Metal, Drive, Output, EQ, Bypass.
     Sidechain fold-out: Key (Internal / External), SC Listen, high-pass and
     low-pass (Off / 12 / 18 / 24 dB/oct), peaking bell with variable Q.
     Buses: main stereo (or mono) in/out; optional stereo/mono sidechain input.
@@ -16,6 +17,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Engine3.h"
+#include "S2Stage.h"
 #include <atomic>
 #include <vector>
 
@@ -69,7 +71,12 @@ public:
     float windingTemperature() const noexcept { return tempNow.load(); }        // °C, the active winding
     bool externalKeyPresent() const noexcept { return keyPresent.load(); }       // a sidechain bus with channels
     int oversamplingFactor() const noexcept { return osFactor.load(); }
+    int eqLatencySamples() const noexcept { return eqLatency.load(); }
     double latencySeconds() const noexcept { return s3::detector::kLatencySeconds; }
+
+    // The editor's width (its height follows the aspect ratio); saved with the session.
+    int getEditorWidth() const noexcept { return editorWidth.load(); }
+    void setEditorWidth (int w) noexcept { editorWidth.store (w); }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -91,11 +98,13 @@ private:
     std::atomic<float>* bellFreqParam = nullptr;
     std::atomic<float>* bellGainParam = nullptr;
     std::atomic<float>* bellQParam = nullptr;
+    std::atomic<float>* eqParam = nullptr;
     juce::AudioParameterBool* bypassParameter = nullptr;
 
     s3::Engine engine;
+    S2Stage eq;
     int numChannels = 2, maxBlock = 0, latency = 0;
-    std::vector<std::vector<double>> mainBuf, keyBuf, outBuf;
+    std::vector<std::vector<double>> rawBuf, mainBuf, keyBuf, outBuf;
 
     // dry path delayed by the latency, so bypass is time-aligned and bit-exact
     std::vector<std::vector<double>> dryDelay;
@@ -108,7 +117,8 @@ private:
 
     std::atomic<float> grPeak { 0.0f }, tempNow { 25.0f };
     std::atomic<bool> keyPresent { false };
-    std::atomic<int> osFactor { 1 };
+    std::atomic<int> osFactor { 1 }, eqLatency { 0 };
+    std::atomic<int> editorWidth { 1000 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Superalloy3AudioProcessor)
 };

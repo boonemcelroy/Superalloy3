@@ -68,6 +68,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout Superalloy3AudioProcessor::c
                                                        NormalisableRange<float> (-18.0f, 18.0f, 0.01f), 0.0f, db));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "bell_q", 1 }, "SC Bell Q", logRange (0.3f, 10.0f), 1.0f,
                                                        AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2); })));
+    // v0.2: appended last, so every v0.1 parameter keeps its place
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "eq", 2 }, "EQ", false));
     return layout;
 }
 
@@ -91,6 +93,7 @@ Superalloy3AudioProcessor::Superalloy3AudioProcessor()
     bellFreqParam = apvts.getRawParameterValue ("bell_freq");
     bellGainParam = apvts.getRawParameterValue ("bell_gain");
     bellQParam    = apvts.getRawParameterValue ("bell_q");
+    eqParam       = apvts.getRawParameterValue ("eq");
     bypassParameter = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter ("bypass"));
     jassert (bypassParameter != nullptr);
 }
@@ -101,10 +104,15 @@ void Superalloy3AudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     numChannels = juce::jlimit (1, 2, getMainBusNumOutputChannels());
     maxBlock = juce::jmax (1, samplesPerBlock);
 
-    engine.prepare (sampleRate, numChannels);
+    // EQ first: its latency is absorbed into the engine's main-path delay
+    const int metal = juce::jlimit (0, s3::kNumMetals - 1, (int) std::lround (metalParam->load()));
+    eq.prepare (sampleRate, numChannels, maxBlock, metal, eqParam->load() >= 0.5f);
+    engine.prepare (sampleRate, numChannels, eq.latencySamples());
     latency = engine.latencySamples();
     osFactor.store (engine.oversamplingFactor());
+    eqLatency.store (eq.latencySamples());
 
+    rawBuf.assign ((size_t) numChannels, std::vector<double> ((size_t) maxBlock, 0.0));
     mainBuf.assign ((size_t) numChannels, std::vector<double> ((size_t) maxBlock, 0.0));
     outBuf.assign ((size_t) numChannels, std::vector<double> ((size_t) maxBlock, 0.0));
     keyBuf.assign (2, std::vector<double> ((size_t) maxBlock, 0.0));
@@ -125,6 +133,7 @@ void Superalloy3AudioProcessor::releaseResources() {}
 
 void Superalloy3AudioProcessor::reset()
 {
+    eq.reset();
     engine.reset();
     for (auto& d : dryDelay)
         std::fill (d.begin(), d.end(), 0.0);
@@ -190,22 +199,31 @@ void Superalloy3AudioProcessor::processSamples (juce::AudioBuffer<Sample>& buffe
 
     const auto settings = readSettings();
     const bool bypass = forceBypass || bypassRaw->load() >= 0.5f;
+    const bool eqOn = eqParam->load() >= 0.5f;
     double peak = 0.0;
 
     for (int start = 0; start < total; start += maxBlock)
     {
         const int n = juce::jmin (maxBlock, total - start);
+        const double* rp[2] = { nullptr, nullptr };
+        double* mw[2] = { nullptr, nullptr };
         const double* mp[2] = { nullptr, nullptr };
         const double* kp[2] = { nullptr, nullptr };
         double* op[2] = { nullptr, nullptr };
         for (int ch = 0; ch < numCh; ++ch)
         {
             const Sample* src = mainIO.getReadPointer (ch, start);
+            double* r = rawBuf[(size_t) ch].data();
             double* m = mainBuf[(size_t) ch].data();
-            for (int i = 0; i < n; ++i) m[i] = (double) src[i];
+            for (int i = 0; i < n; ++i) r[i] = m[i] = (double) src[i];
+            rp[ch] = r;
+            mw[ch] = m;
             mp[ch] = m;
             op[ch] = outBuf[(size_t) ch].data();
         }
+
+        // EQ (in place on the main path); the detector keeps the raw input
+        eq.process (mw, numCh, n, settings.metal, eqOn);
         for (int c = 0; c < keyCh; ++c)
         {
             double* k = keyBuf[(size_t) c].data();
@@ -213,7 +231,7 @@ void Superalloy3AudioProcessor::processSamples (juce::AudioBuffer<Sample>& buffe
             kp[c] = k;
         }
 
-        engine.process (mp, keyCh > 0 ? kp : nullptr, keyCh, op, n, settings);
+        engine.process (mp, keyCh > 0 ? kp : nullptr, keyCh, op, n, settings, rp);
         peak = std::max (peak, engine.meterGrPeakDb());
 
         // true bypass against the input delayed by the latency (exact copies of the input samples)
@@ -239,8 +257,8 @@ void Superalloy3AudioProcessor::processSamples (juce::AudioBuffer<Sample>& buffe
             for (int ch = 0; ch < numCh; ++ch)
             {
                 auto& line = dryDelay[(size_t) ch];
-                const double dry = latency > 0 ? line[(size_t) pos] : mp[ch][i];
-                if (latency > 0) line[(size_t) pos] = mp[ch][i];
+                const double dry = latency > 0 ? line[(size_t) pos] : rp[ch][i];
+                if (latency > 0) line[(size_t) pos] = rp[ch][i];
                 double& w = op[ch][i];
                 if (mix >= 1.0)      w = dry;                         // settled bypass: exactly the (delayed) input
                 else if (mix > 0.0)  w = w + mix * (dry - w);
@@ -294,7 +312,9 @@ juce::AudioProcessorEditor* Superalloy3AudioProcessor::createEditor()
 
 void Superalloy3AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
+    auto state = apvts.copyState();
+    state.setProperty ("uiWidth", editorWidth.load(), nullptr);
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
@@ -304,6 +324,8 @@ void Superalloy3AudioProcessor::setStateInformation (const void* data, int sizeI
         if (xml->hasTagName (apvts.state.getType()))
         {
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            if (xml->hasAttribute ("uiWidth"))
+                editorWidth.store (juce::jlimit (700, 1600, xml->getIntAttribute ("uiWidth", 1000)));
             // A parameter missing from the saved state takes its default, so a session
             // recalls exactly as saved even into an instance that was set otherwise.
             for (auto* p : getParameters())

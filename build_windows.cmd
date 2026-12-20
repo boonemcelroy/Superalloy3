@@ -284,8 +284,20 @@ echo   skipped (nohostcheck)
 goto :hostcheck_done
 :run_hostcheck
 set "S_HOST=FAIL"
+rem The EQ is Superalloy 2 at Gate Below: when Superalloy 2 is installed, the host
+rem check also proves the EQ path equals it, bit for bit.
+set "S2_VST3="
+if exist "%CommonProgramFiles%\VST3\Superalloy 2.vst3" set "S2_VST3=%CommonProgramFiles%\VST3\Superalloy 2.vst3"
+if defined S2_VST3 echo   EQ reference  : %S2_VST3%
+if not defined S2_VST3 echo   EQ reference  : Superalloy 2 not installed (that comparison is skipped)
+if defined S2_VST3 goto :hostcheck_with_s2
 "%HOSTCHECK_EXE%" "%VST3_OUT%" > "%REPORTS%\hostcheckSuperalloy3_windows.txt" 2>&1
 set "RC=%errorlevel%"
+goto :hostcheck_ran
+:hostcheck_with_s2
+"%HOSTCHECK_EXE%" "%VST3_OUT%" "%S2_VST3%" > "%REPORTS%\hostcheckSuperalloy3_windows.txt" 2>&1
+set "RC=%errorlevel%"
+:hostcheck_ran
 type "%REPORTS%\hostcheckSuperalloy3_windows.txt"
 if not "%RC%"=="0" goto :hostcheck_failed
 findstr /C:"RESULT: ALL CHECKS PASSED" "%REPORTS%\hostcheckSuperalloy3_windows.txt" >nul

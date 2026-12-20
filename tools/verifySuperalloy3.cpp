@@ -754,6 +754,39 @@ int main (int argc, char** argv)
     }
 
     //=====================================================================
+    std::printf ("\nN  EQ placement (v0.2): a stage ahead of the compression is absorbed\n");
+    for (double fs : { 44100.0, 96000.0, 352800.0 })
+    {
+        if (quick && fs > 100000.0) continue;
+        const int pre = fs < 60000.0 ? 101 : (fs < 170000.0 ? 87 : 0);     // Superalloy 2's latency at these rates
+        Engine ea, eb; ea.prepare (fs, 2); eb.prepare (fs, 2, pre);
+        const int n = (int) (1.2 * fs);
+        std::mt19937_64 rng (5); std::normal_distribution<double> g (0.0, 0.25);
+        Buf x = makeBuf (2, n), xd = makeBuf (2, n), ya = makeBuf (2, n), yb = makeBuf (2, n);
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < n; ++i)
+                x[(size_t) c][(size_t) i] = g (rng) + 0.5 * std::sin (2.0 * kPi * 120.0 * i / fs);
+        for (int c = 0; c < 2; ++c)
+            for (int i = pre; i < n; ++i)
+                xd[(size_t) c][(size_t) i] = x[(size_t) c][(size_t) (i - pre)];
+        EngineSettings st; st.metal = kCopper; st.driveDb = 18.0;
+        for (int p = 0; p < n; p += 256)
+        {
+            const int m = std::min (256, n - p);
+            if (p >= n / 2) st.metal = 14;                                        // a metal change mid-run
+            const double* xa[2] = { x[0].data() + p, x[1].data() + p };
+            const double* xb[2] = { xd[0].data() + p, xd[1].data() + p };
+            double* oa[2] = { ya[0].data() + p, ya[1].data() + p };
+            double* ob[2] = { yb[0].data() + p, yb[1].data() + p };
+            ea.process (xa, nullptr, 0, oa, m, st);
+            eb.process (xb, nullptr, 0, ob, m, st, xa);
+        }
+        const bool same = ya == yb && ea.latencySamples() == eb.latencySamples();
+        report (same, fmt ("N1 %.1f kHz: main input %d samples late, raw-input key: same output", fs / 1000, pre),
+                same ? std::string ("bit-identical, latency unchanged") : std::string ("DIFFERENT"));
+    }
+
+    //=====================================================================
     std::printf ("\nM  CPU (this machine; stereo, steady compression, copper)\n");
     for (double fs : { 44100.0, 96000.0, 192000.0, 352800.0 })
     {

@@ -5,7 +5,7 @@
 
     main in ─ delay D_main ─ up ×F ─ [ g · eddy screening ] − x ─ down ×F ─┐  (difference path)
              └──────────────── delay D_total ─────────────────────────────── + ─ Output
-    key (main or external) ─ SC EQ ─ FIR Hilbert |x + jH{x}| ─ RC through the metal ─ field h
+    key (raw input or external) ─ SC EQ ─ FIR Hilbert |x + jH{x}| ─ RC through the metal ─ field h
                                               h → Arrott–Noakes → g = µc/µr → eddy corners
 
     Alignment: the FIR Hilbert's envelope for key time t is ready at t + D_det
@@ -14,6 +14,8 @@
     D_det = D_main + L_up = D_total − L_down. At rest g = 1 exactly, every
     section is the identity, the difference is exactly zero, and the output is
     the input delayed by D_total, bit for bit.
+    A stage ahead of the compression (the EQ) that delays the main input by P
+    samples is absorbed: D_main and the dry delay are both shortened by P.
   ==============================================================================
 */
 #pragma once
@@ -274,7 +276,10 @@ namespace s3
         static constexpr double kFieldFloor = 1.0e-30; // field below this has fully bled away
         static constexpr int kSubBlock = 32;           // timing refresh and idle cooling cadence (samples)
 
-        void prepare (double sampleRate, int channels)
+        // mainPreLatency: samples by which the main input already lags the raw input
+        // (a stage ahead of the compression, e.g. the EQ). It is taken out of the main
+        // path's delays, so the total latency and the detector are unchanged.
+        void prepare (double sampleRate, int channels, int mainPreLatency = 0)
         {
             fs = sampleRate;
             numCh = std::clamp (channels, 1, 2);
@@ -286,7 +291,8 @@ namespace s3
             F = os[0].factor();
             const int osTrip = os[0].roundTripLatency();
             const int lDown = (int) std::floor (os[0].upLatency());
-            dMain = dTotal - osTrip;
+            preLatency = std::clamp (mainPreLatency, 0, dTotal - osTrip);
+            dMain = dTotal - osTrip - preLatency;
             const int dDet = dTotal - lDown;
 
             // FIR Hilbert (type III, Kaiser), centred on dDet; zero-latency partitioned
@@ -305,7 +311,8 @@ namespace s3
             delays (inPhase, dDet);
             delays (listenDelay, dTotal);
             delays (mainDelay, dMain);
-            delays (dryDelay, dTotal);
+            delays (dryDelay, dTotal - preLatency);
+            delays (heatDelay, dTotal);
             scEq.assign ((size_t) numCh, dsp::SidechainEQ {});
             for (auto& q : scEq) q.prepare (fs);
 
@@ -328,7 +335,7 @@ namespace s3
         void reset()
         {
             for (auto& c : conv) c.reset();
-            for (auto* v : { &inPhase, &listenDelay, &mainDelay, &dryDelay }) for (auto& d : *v) d.reset();
+            for (auto* v : { &inPhase, &listenDelay, &mainDelay, &dryDelay, &heatDelay }) for (auto& d : *v) d.reset();
             for (auto& q : scEq) q.reset();
             for (auto& o : os) o.reset();
             thermal.reset();
@@ -342,6 +349,7 @@ namespace s3
         }
 
         int latencySamples() const noexcept { return dTotal; }
+        int mainPreLatency() const noexcept { return preLatency; }
         int oversamplingFactor() const noexcept { return F; }
         int hilbertLength() const noexcept { return (int) hilbert.size(); }
         int convolverBlock() const noexcept { return blockB; }
@@ -359,10 +367,14 @@ namespace s3
         double fieldOfActive() const noexcept { return slots[(size_t) (fading ? b : a)].h; }
         void setThermalFrozen (bool f) noexcept { thermalFrozen = f; }
 
-        // main: numCh channels; key: external sidechain channels (may be null / 0); out: numCh channels
+        // main: numCh channels; key: external sidechain channels (may be null / 0); out: numCh
+        // channels; rawIn: the input before any stage ahead of the compression, used as the
+        // internal key (null: the main input is the internal key).
         void process (const double* const* mainIn, const double* const* keyIn, int numKeyCh,
-                      double* const* out, int n, const EngineSettings& s)
+                      double* const* out, int n, const EngineSettings& s,
+                      const double* const* rawIn = nullptr)
         {
+            const double* const* internalKey = rawIn != nullptr ? rawIn : mainIn;
             if (! initialised)
             {
                 driveDb = driveTarget = s.driveDb; outDb = outTarget = s.outputDb;
@@ -413,7 +425,7 @@ namespace s3
                 {
                     double k;
                     if (useKey) k = (keyIn != nullptr && numKeyCh > 0) ? keyIn[std::min (ch, numKeyCh - 1)][i] : 0.0;
-                    else k = mainIn[ch][i];
+                    else k = internalKey[ch][i];
                     const double kf = scEq[(size_t) ch].process (k);
                     listenOut[ch] = listenDelay[(size_t) ch].process (kf);
                     const double xi = inPhase[(size_t) ch].process (kf);
@@ -477,7 +489,9 @@ namespace s3
                 {
                     const double delta = os[(size_t) ch].down (&dos[(size_t) ch * 4]);
                     const double dry = dryDelay[(size_t) ch].process (mainIn[ch][i]);
-                    msq += dry * dry;
+                    // heat comes from the raw programme (the EQ never changes the winding's state)
+                    const double hv = rawIn != nullptr ? heatDelay[(size_t) ch].process (rawIn[ch][i]) : dry;
+                    msq += hv * hv;
                     double y = (dry + delta) * outGain;
                     if (listenMix >= 1.0) y = listenOut[ch];                     // Listen: the filtered key, exactly
                     else if (listenMix > 0.0) y += listenMix * (listenOut[ch] - y);
@@ -527,10 +541,10 @@ namespace s3
         };
 
         double fs = 48000.0;
-        int numCh = 2, F = 1, dTotal = 0, dMain = 0, dKernel = 0, blockB = 64, updateInterval = 32;
+        int numCh = 2, F = 1, dTotal = 0, dMain = 0, dKernel = 0, blockB = 64, updateInterval = 32, preLatency = 0;
         std::vector<double> hilbert;
         std::vector<dsp::ZeroLatencyConvolver> conv;
-        std::vector<dsp::DelayLine> inPhase, listenDelay, mainDelay, dryDelay;
+        std::vector<dsp::DelayLine> inPhase, listenDelay, mainDelay, dryDelay, heatDelay;
         std::vector<dsp::SidechainEQ> scEq;
         std::vector<dsp::Oversampler> os;
         std::vector<double> xos, dos;

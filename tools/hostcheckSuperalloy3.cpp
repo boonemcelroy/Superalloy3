@@ -23,8 +23,13 @@
          absent sidechain gives no GR (bit-exact). SC Listen outputs the filtered
          key, bit-exact against the engine's own sidechain EQ.
       9. Output is a pure gain.
+     10. EQ (v0.2): with no gain reduction, EQ On is Superalloy 2 at Gate Below,
+         bit for bit, for the same metal (compared against the Superalloy 2 VST3
+         itself when its path is given); switching EQ on mid-stream is click-free
+         and lands exactly on an instance that had EQ on from the start; with EQ
+         On the compression is unchanged.
 
-    Usage: hostcheckSuperalloy3 <path/to/Superalloy 3.vst3>
+    Usage: hostcheckSuperalloy3 <path/to/Superalloy 3.vst3> [<path/to/Superalloy 2.vst3>]
     Exit code 0 = all checks passed.
   ==============================================================================
 */
@@ -201,7 +206,8 @@ namespace
     }
 
     template <typename Sample>
-    void runSuite (juce::VST3PluginFormat& fmt, const juce::PluginDescription& desc, double fs, int block)
+    void runSuite (juce::VST3PluginFormat& fmt, const juce::PluginDescription& desc, double fs, int block,
+                   const juce::PluginDescription* s2desc)
     {
         const bool dbl = std::is_same_v<Sample, double>;
         std::printf ("\n%.1f kHz, block %d, %s precision\n", fs / 1000.0, block, dbl ? "double" : "single");
@@ -212,17 +218,18 @@ namespace
 
         // ---- 1. parameters
         const juce::StringArray names { "Metal", "Drive", "Output", "Bypass", "Key", "SC Listen", "SC HP Slope", "SC HP Freq",
-                                        "SC LP Slope", "SC LP Freq", "SC Bell Freq", "SC Bell Gain", "SC Bell Q" };
+                                        "SC LP Slope", "SC LP Freq", "SC Bell Freq", "SC Bell Gain", "SC Bell Q", "EQ" };
         bool all = a->getParameters().size() == names.size();
         for (auto& nm : names) all = all && findParam (*a, nm) != nullptr;
-        check (all, "Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ", juce::String (a->getParameters().size()) + " parameters");
+        check (all, "Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ", juce::String (a->getParameters().size()) + " parameters");
         if (! all) return;
         auto* bypA = a->getBypassParameter();
         check (bypA != nullptr && bypA->getName (64) == "Bypass", "Host sees Bypass as the plugin's bypass (VST3 kIsBypass)", bypA != nullptr ? bypA->getName (64) : "none");
         const auto metalText = findParam (*a, "Metal")->getCurrentValueAsText(), driveText = findParam (*a, "Drive")->getCurrentValueAsText();
         check (metalText.startsWith ("Copper") && driveText == "0.00 dB" && findParam (*a, "Output")->getCurrentValueAsText() == "0.00 dB"
-                   && findParam (*a, "Key")->getCurrentValueAsText() == "Internal" && findParam (*a, "SC HP Slope")->getCurrentValueAsText() == "Off",
-               "Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off", metalText + " / " + driveText);
+                   && findParam (*a, "Key")->getCurrentValueAsText() == "Internal" && findParam (*a, "SC HP Slope")->getCurrentValueAsText() == "Off"
+                   && findParam (*a, "EQ")->getValue() < 0.5f,
+               "Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off", metalText + " / " + driveText);
         if (bypA == nullptr) return;
 
         // ---- 2. latency
@@ -407,6 +414,83 @@ namespace
             const double gdb = 20.0 * std::log10 (amplitude (out[0], n - w, n, fs, 1000.0) / amplitude (in[0], n - w - L, n - L, fs, 1000.0));
             check (std::abs (gdb - 6.0) < 1e-3, "Output +6 dB is a pure gain (superconductor)", juce::String (gdb, 5) + " dB");
         }
+
+        // ---- 10. EQ: Superalloy 2 at Gate Below, full sound
+        {
+            const int n = (int) (1.5 * fs);
+            auto prog = makeNoise (n, fs, 404u, -10.0);                 // loud enough to make S2's harmonics
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < n; ++i)
+                    prog[(size_t) c][(size_t) i] += 0.35 * std::sin (kTwoPi * 997.0 * i / fs);
+            quantise<Sample> (prog);
+            Sig silent (2, std::vector<double> ((size_t) n, 0.0));
+
+            if (s2desc != nullptr)
+            {
+                double worst = 0.0; juce::String detail;
+                for (int m : { 2, 6, 11, 14 })
+                {
+                    auto s3i = load (fmt, desc, fs, block, dbl, true, [&] (juce::AudioPluginInstance& q)
+                    {
+                        setChoice (q, "Key", 1);                         // silent external key: no GR at any level
+                        setChoice (q, "Metal", m);
+                        setChoice (q, "EQ", 1);
+                    });
+                    auto s2i = load (fmt, *s2desc, fs, block, dbl, false, [&] (juce::AudioPluginInstance& q)
+                    {
+                        setChoice (q, "Metal", m);
+                        setChoice (q, "Gate", 0);                        // Below
+                    });
+                    if (s3i == nullptr || s2i == nullptr) { worst = 1.0; detail = "could not load both plugins"; break; }
+                    auto o3 = runAll<Sample> (*s3i, prog, block, &silent);
+                    auto o2 = runAll<Sample> (*s2i, prog, block);
+                    const int L3 = s3i->getLatencySamples(), L2 = s2i->getLatencySamples();
+                    const double d = maxAbsDiff (o3, o2, L3, n, L3 - L2);
+                    if (d >= worst) { worst = d; detail = findParam (*s3i, "Metal")->getCurrentValueAsText().upToFirstOccurrenceOf (" ", false, false)
+                                                         + ": max |S3 - S2| = " + juce::String (d) + " (S3 " + juce::String (L3) + ", S2 " + juce::String (L2) + " samples)"; }
+                }
+                check (worst == 0.0, "EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)", detail);
+            }
+            else
+                std::printf ("  (Superalloy 2 VST3 not given: S2 comparison skipped)\n");
+
+            // switching EQ on mid-stream: click-free, then exactly an instance that had EQ on from the start
+            auto onFromStart = load (fmt, desc, fs, block, dbl, false, [&] (juce::AudioPluginInstance& q) { setChoice (q, "EQ", 1); setReal (q, "Drive", 12.0f, -24.0f, 24.0f); });
+            auto switched    = load (fmt, desc, fs, block, dbl, false, [&] (juce::AudioPluginInstance& q) { setReal (q, "Drive", 12.0f, -24.0f, 24.0f); });
+            Sig oa (2, std::vector<double> ((size_t) n)), ob = oa;
+            const int tOn = ((int) (0.6 * fs) / block) * block, fade = (int) std::lround (0.040 * fs);
+            for (int start = 0; start < n; start += block)
+            {
+                const int len = std::min (block, n - start);
+                if (start == tOn) setChoice (*switched, "EQ", 1);
+                runBlock<Sample> (*onFromStart, prog, nullptr, oa, start, len);
+                runBlock<Sample> (*switched, prog, nullptr, ob, start, len);
+            }
+            // the switch happens at the compressor's input, so it reaches the output up to one latency later
+            const int Lsw = switched->getLatencySamples();
+            const int from = tOn + Lsw + fade + block, tenth = (int) (0.1 * fs);
+            const double land = maxAbsDiff (ob, oa, from, n);
+            const double early = maxAbsDiff (ob, oa, from, from + tenth), late = maxAbsDiff (ob, oa, n - tenth, n);
+            // Single precision: bit-identical. Double: the difference path's filters remember the
+            // 40 ms fade and forget it exponentially, so what is left is rounding, and shrinking.
+            if (dbl)
+                check (land <= 1.0e-12 && late <= early, "EQ switched on mid-stream: equal to EQ on from the start once the fade is out (below 1e-12, decaying)",
+                       "max |diff| = " + juce::String (land) + ", first 100 ms " + juce::String (early) + ", last 100 ms " + juce::String (late));
+            else
+                check (land == 0.0, "EQ switched on mid-stream: identical to EQ on from the start once the fade is out", "max |diff| = " + juce::String (land));
+            const double stepFade = maxStep (ob, tOn, tOn + Lsw + fade + 2 * block), stepProg = std::max (maxStep (oa, (int) (0.2 * fs), n), maxStep (prog, 0, n));
+            check (stepFade <= stepProg * 1.05, "No click switching EQ on", "max step " + juce::String (stepFade, 5) + " vs programme " + juce::String (stepProg, 5));
+
+            // compression unchanged with EQ On (the detector keys from the raw input)
+            auto c1 = load (fmt, desc, fs, block, dbl, false, [&] (juce::AudioPluginInstance& q) { setChoice (q, "EQ", 1); setChoice (q, "Metal", 11); setReal (q, "Drive", 12.0f, -24.0f, 24.0f); });
+            const int ns = (int) (1.2 * fs);
+            auto sine = makeSine (ns, fs, 100.0, 1.0); quantise<Sample> (sine);
+            auto os = runAll<Sample> (*c1, sine, block);
+            const int w = (int) (0.2 * fs);
+            const double grEq = -20.0 * std::log10 (amplitude (os[0], ns - w, ns, fs, 100.0) / amplitude (sine[0], ns - w - L, ns - L, fs, 100.0));
+            check (std::abs (grEq - curveGr (12.0)) < 0.02, "EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)",
+                   juce::String (grEq, 3) + " dB (curve " + juce::String (curveGr (12.0), 3) + "; S2's curve at 100 Hz is within 0.01 dB)");
+        }
     }
 }
 
@@ -414,7 +498,7 @@ int main (int argc, char** argv)
 {
     superalloy::tools::useUtf8Console();
     juce::ScopedJuceInitialiser_GUI init;
-    if (argc < 2) { std::printf ("usage: hostcheckSuperalloy3 <Superalloy 3.vst3>\n"); return 2; }
+    if (argc < 2) { std::printf ("usage: hostcheckSuperalloy3 <Superalloy 3.vst3> [<Superalloy 2.vst3>]\n"); return 2; }
     const juce::String path = juce::File (juce::String (argv[1])).getFullPathName();
 
     juce::VST3PluginFormat fmt;
@@ -425,11 +509,21 @@ int main (int argc, char** argv)
                                                           : types[0]->name + " " + types[0]->version + " by " + types[0]->manufacturerName);
     if (types.isEmpty()) return 1;
 
-    runSuite<float>  (fmt, *types[0], 44100.0, 441);
-    runSuite<float>  (fmt, *types[0], 96000.0, 512);
-    runSuite<double> (fmt, *types[0], 48000.0, 480);
-    runSuite<float>  (fmt, *types[0], 352800.0, 512);
-    runSuite<double> (fmt, *types[0], 352800.0, 512);
+    juce::OwnedArray<juce::PluginDescription> s2types;
+    if (argc > 2)
+    {
+        const juce::String s2path = juce::File (juce::String (argv[2])).getFullPathName();
+        fmt.findAllTypesForFile (s2types, s2path);
+        check (s2types.size() == 1, "Superalloy 2 VST3 found (EQ reference)", s2types.isEmpty() ? juce::String ("no types")
+                                    : s2types[0]->name + " " + s2types[0]->version);
+    }
+    const juce::PluginDescription* s2 = s2types.isEmpty() ? nullptr : s2types[0];
+
+    runSuite<float>  (fmt, *types[0], 44100.0, 441, s2);
+    runSuite<float>  (fmt, *types[0], 96000.0, 512, s2);
+    runSuite<double> (fmt, *types[0], 48000.0, 480, s2);
+    runSuite<float>  (fmt, *types[0], 352800.0, 512, s2);
+    runSuite<double> (fmt, *types[0], 352800.0, 512, s2);
 
     std::printf ("\nRESULT: %s (%d failure%s)\n", failures == 0 ? "ALL CHECKS PASSED" : "FAILURES", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;

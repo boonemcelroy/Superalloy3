@@ -15,7 +15,7 @@ if (APPLE)
     set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 endif ()
 
-project (Superalloy3 VERSION 0.1.0 LANGUAGES C CXX)
+project (Superalloy3 VERSION 0.2.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,7 +56,7 @@ juce_add_plugin (Superalloy3
     PLUGIN_CODE                Sal3
     PRODUCT_NAME               "Superalloy 3"
     DESCRIPTION                "60 kV flux compressor: gain reduction from the metal's own magnetisation, timing through its resistance, glow from its heat"
-    VERSION                    0.1.0
+    VERSION                    0.2.0
     FORMATS                    ${WAVRELY_FORMATS}
     IS_SYNTH                   FALSE
     NEEDS_MIDI_INPUT           FALSE
@@ -68,21 +68,44 @@ juce_add_plugin (Superalloy3
     AU_MAIN_TYPE               kAudioUnitType_Effect
     AAX_CATEGORY               AAX_ePlugInCategory_Dynamics)
 
+# ------------------------------------------------------------------ GUI assets
+# Rendered in Blender (render/*.py): the hero chain's layers, the faceplate and the
+# fader cap; Barlow Semi Condensed (SIL Open Font License 1.1, Resources/Fonts/OFL.txt).
+juce_add_binary_data (Superalloy3Assets SOURCES
+    Resources/Fonts/BarlowSemiCondensed-Regular.ttf
+    Resources/Fonts/BarlowSemiCondensed-Medium.ttf
+    Resources/Fonts/BarlowSemiCondensed-SemiBold.ttf
+    Resources/Hero/hero_base_1x.jpg
+    Resources/Hero/hero_base_2x.jpg
+    Resources/Hero/hero_wind_1x.jpg
+    Resources/Hero/hero_wind_2x.jpg
+    Resources/Hero/hero_glow_1x.png
+    Resources/Hero/hero_glow_2x.png
+    Resources/UI/plate_1x.jpg
+    Resources/UI/plate_2x.jpg
+    Resources/UI/fader_cap_1x.png
+    Resources/UI/fader_cap_2x.png)
+
 target_sources (Superalloy3 PRIVATE
     Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
+    Source/PluginEditor.cpp
+    Source/S2Stage.cpp
+    Source/S2/TransformerEngine.cpp)
 
 target_include_directories (Superalloy3 PRIVATE Source)
 
 target_compile_definitions (Superalloy3 PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0)
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    SUPERALLOY3_VERSION="${PROJECT_VERSION}")
 
 target_link_libraries (Superalloy3
     PRIVATE
+        Superalloy3Assets
         juce::juce_audio_utils
         juce::juce_audio_processors
+        juce::juce_dsp
         juce::juce_gui_basics
     PUBLIC
         juce::juce_recommended_config_flags
@@ -123,10 +146,12 @@ endif ()
 # ------------------------------------------------------------- GUI snapshot
 if (WAVRELY_BUILD_SNAPSHOT)
     juce_add_console_app (snapshotSuperalloy3 PRODUCT_NAME "snapshotSuperalloy3")
-    target_sources (snapshotSuperalloy3 PRIVATE tools/snapshotSuperalloy3.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_sources (snapshotSuperalloy3 PRIVATE tools/snapshotSuperalloy3.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp
+                                               Source/S2Stage.cpp Source/S2/TransformerEngine.cpp)
     target_include_directories (snapshotSuperalloy3 PRIVATE Source)
-    target_compile_definitions (snapshotSuperalloy3 PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Build_Standalone=0)
-    target_link_libraries (snapshotSuperalloy3 PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_basics)
+    target_compile_definitions (snapshotSuperalloy3 PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Build_Standalone=0
+                                                        SUPERALLOY3_VERSION="${PROJECT_VERSION}")
+    target_link_libraries (snapshotSuperalloy3 PRIVATE Superalloy3Assets juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp juce::juce_gui_basics)
     if (MSVC)
         target_compile_options (snapshotSuperalloy3 PRIVATE /fp:precise /utf-8)
     else ()

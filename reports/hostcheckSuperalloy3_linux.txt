@@ -1,10 +1,11 @@
 Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release/VST3/Superalloy 3.vst3
-  [PASS] VST3 found and described  Superalloy 3 0.1.0 by wavRely Mastering Systems
+  [PASS] VST3 found and described  Superalloy 3 0.2.0 by wavRely Mastering Systems
+  [PASS] Superalloy 2 VST3 found (EQ reference)  Superalloy 2 0.2.0
 
 44.1 kHz, block 441, single precision
-  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ  14 parameters
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
-  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off  Copper — Grade 1 6N OFC / 0.00 dB
   [PASS] Reports 46.4 ms latency  2047 samples = 46.417 ms
   [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
   [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
@@ -20,11 +21,15 @@ Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release
   [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
   [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
   [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+  [PASS] EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)  René: max |S3 - S2| = 0 (S3 2047, S2 101 samples)
+  [PASS] EQ switched on mid-stream: identical to EQ on from the start once the fade is out  max |diff| = 0
+  [PASS] No click switching EQ on  max step 0.67501 vs programme 0.86181
+  [PASS] EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)  2.086 dB (curve 2.091; S2's curve at 100 Hz is within 0.01 dB)
 
 96.0 kHz, block 512, single precision
-  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ  14 parameters
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
-  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off  Copper — Grade 1 6N OFC / 0.00 dB
   [PASS] Reports 46.4 ms latency  4456 samples = 46.417 ms
   [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
   [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
@@ -40,11 +45,15 @@ Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release
   [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
   [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
   [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+  [PASS] EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)  René: max |S3 - S2| = 0 (S3 4456, S2 87 samples)
+  [PASS] EQ switched on mid-stream: identical to EQ on from the start once the fade is out  max |diff| = 0
+  [PASS] No click switching EQ on  max step 0.38281 vs programme 0.45321
+  [PASS] EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)  2.087 dB (curve 2.091; S2's curve at 100 Hz is within 0.01 dB)
 
 48.0 kHz, block 480, double precision
-  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ  14 parameters
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
-  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off  Copper — Grade 1 6N OFC / 0.00 dB
   [PASS] Reports 46.4 ms latency  2228 samples = 46.417 ms
   [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
   [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
@@ -60,11 +69,15 @@ Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release
   [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
   [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
   [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+  [PASS] EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)  René: max |S3 - S2| = 0 (S3 2228, S2 101 samples)
+  [PASS] EQ switched on mid-stream: equal to EQ on from the start once the fade is out (below 1e-12, decaying)  max |diff| = 0, first 100 ms 0, last 100 ms 0
+  [PASS] No click switching EQ on  max step 0.69262 vs programme 0.83460
+  [PASS] EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)  2.087 dB (curve 2.091; S2's curve at 100 Hz is within 0.01 dB)
 
 352.8 kHz, block 512, single precision
-  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ  14 parameters
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
-  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off  Copper — Grade 1 6N OFC / 0.00 dB
   [PASS] Reports 46.4 ms latency  16376 samples = 46.417 ms
   [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
   [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
@@ -80,11 +93,15 @@ Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release
   [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
   [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
   [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+  [PASS] EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)  René: max |S3 - S2| = 0 (S3 16376, S2 0 samples)
+  [PASS] EQ switched on mid-stream: identical to EQ on from the start once the fade is out  max |diff| = 0
+  [PASS] No click switching EQ on  max step 0.10841 vs programme 0.12756
+  [PASS] EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)  2.087 dB (curve 2.091; S2's curve at 100 Hz is within 0.01 dB)
 
 352.8 kHz, block 512, double precision
-  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen and the SC EQ  13 parameters
+  [PASS] Exports Metal, Drive, Output, Bypass, Key, SC Listen, the SC EQ and EQ  14 parameters
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
-  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off  Copper — Grade 1 6N OFC / 0.00 dB
+  [PASS] Defaults: Copper, Drive 0 dB (ONSET), Output 0 dB, Key Internal, SC EQ off, EQ off  Copper — Grade 1 6N OFC / 0.00 dB
   [PASS] Reports 46.4 ms latency  16376 samples = 46.417 ms
   [PASS] At rest (-60 dBFS, Drive 0): output == input delayed, bit for bit  max |out - in| = 0
   [PASS] 0 dBFS 100 Hz sine: GR at Drive +12 / +24 on the static curve  2.092 / 8.627 dB (curve 2.091 / 8.625)
@@ -100,5 +117,9 @@ Superalloy 3 host check: /home/claude/s3build/juce/Superalloy3_artefacts/Release
   [PASS] Key External with the sidechain bus off: no GR, bit for bit  max |out - in| = 0
   [PASS] SC Listen: output == SC-EQ'd key (HP 24 dB/oct, 80 Hz), delayed, bit for bit  max |diff| = 0
   [PASS] Output +6 dB is a pure gain (superconductor)  6.00000 dB
+  [PASS] EQ On, no GR: output == Superalloy 2 at Gate Below, bit for bit (4 metals)  René: max |S3 - S2| = 0 (S3 16376, S2 0 samples)
+  [PASS] EQ switched on mid-stream: equal to EQ on from the start once the fade is out (below 1e-12, decaying)  max |diff| = 5.82867e-16, first 100 ms 5.82867e-16, last 100 ms 0
+  [PASS] No click switching EQ on  max step 0.10841 vs programme 0.12756
+  [PASS] EQ On: 0 dBFS 100 Hz at Drive +12 still on the curve (Inconel 718)  2.087 dB (curve 2.091; S2's curve at 100 Hz is within 0.01 dB)
 
 RESULT: ALL CHECKS PASSED (0 failures)
