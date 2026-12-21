@@ -1,0 +1,124 @@
+# ==============================================================================
+#  Superalloy 3 — Windows build: VST3, x64, Release
+#
+#  build   windows-2025 with the newest Visual Studio on the runner (MSVC, x64):
+#          the VST3, then the same checks build_windows.cmd runs:
+#            verifySuperalloy3     engine harness         RESULT: ALL TESTS PASSED
+#            hostcheckSuperalloy3  the built VST3 in JUCE's VST3 host
+#                                                          RESULT: ALL CHECKS PASSED
+#            pluginval             strictness 10, 44.1–352.8 kHz, blocks 1–4096
+#          Packaged as Superalloy3-Windows-x64.zip: the VST3, INSTALL.txt and the
+#          reports. Nothing is published unless every check passes.
+#
+#  The plugin uses the MSVC runtime DLLs (as a local Visual Studio build does);
+#  INSTALL.txt names the Visual C++ Redistributable for machines without them.
+#  build_windows.cmd remains the local build (Visual Studio 2026).
+# ==============================================================================
+name: Windows VST3 (Superalloy 3)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (JUCE 9.0.6 fetched)
+        run: |
+          cmake --version
+          cmake -S . -B build -A x64 -DWAVRELY_BUILD_VERIFY=ON -DWAVRELY_BUILD_HOSTCHECK=ON -DWAVRELY_BUILD_SNAPSHOT=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel --target Superalloy3_VST3 verifySuperalloy3 hostcheckSuperalloy3
+
+      - name: verifySuperalloy3
+        run: |
+          New-Item -ItemType Directory -Force reports-ci | Out-Null
+          & build\Release\verifySuperalloy3.exe *> reports-ci\verifySuperalloy3_windows.txt
+          Get-Content reports-ci\verifySuperalloy3_windows.txt -Tail 5
+          if (-not (Select-String -Quiet -SimpleMatch "RESULT: ALL TESTS PASSED" reports-ci\verifySuperalloy3_windows.txt)) { throw "verifySuperalloy3 failed" }
+
+      - name: hostcheckSuperalloy3 (the built VST3 in a VST3 host)
+        run: |
+          $vst3 = (Resolve-Path "build\Superalloy3_artefacts\Release\VST3\Superalloy 3.vst3").Path
+          & build\hostcheckSuperalloy3_artefacts\Release\hostcheckSuperalloy3.exe $vst3 *> reports-ci\hostcheckSuperalloy3_windows.txt
+          Get-Content reports-ci\hostcheckSuperalloy3_windows.txt -Tail 5
+          if (-not (Select-String -Quiet -SimpleMatch "RESULT: ALL CHECKS PASSED" reports-ci\hostcheckSuperalloy3_windows.txt)) { throw "hostcheckSuperalloy3 failed" }
+
+      - name: pluginval strictness 10
+        run: |
+          Invoke-WebRequest -Uri $env:PLUGINVAL_URL -OutFile "$env:RUNNER_TEMP\pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP\pluginval.zip" -DestinationPath "$env:RUNNER_TEMP\pluginval" -Force
+          $pv = (Get-ChildItem "$env:RUNNER_TEMP\pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $vst3 = (Resolve-Path "build\Superalloy3_artefacts\Release\VST3\Superalloy 3.vst3").Path
+          $p = Start-Process -FilePath $pv -Wait -PassThru -NoNewWindow `
+                 -RedirectStandardOutput reports-ci\pluginval_windows.txt -RedirectStandardError reports-ci\pluginval_windows_err.txt `
+                 -ArgumentList @('--strictness-level','10','--validate-in-process',
+                                 '--sample-rates','44100,48000,88200,96000,176400,192000,352800',
+                                 '--block-sizes','1,32,64,256,512,1024,4096',
+                                 '--validate',"`"$vst3`"")
+          Get-Content reports-ci\pluginval_windows.txt -Tail 5
+          if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
+          foreach ($r in 44100,48000,88200,96000,176400,192000,352800) {
+            if (-not (Select-String -Quiet -SimpleMatch "sample rate [$r]" reports-ci\pluginval_windows.txt)) { throw "pluginval did not test $r Hz" }
+          }
+
+      - name: Package
+        run: |
+          $out = "pkg\Superalloy3-Windows-x64"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item -Recurse "build\Superalloy3_artefacts\Release\VST3\Superalloy 3.vst3" $out
+          Copy-Item reports-ci\verifySuperalloy3_windows.txt, reports-ci\hostcheckSuperalloy3_windows.txt, reports-ci\pluginval_windows.txt $out
+          $sha = (git rev-parse --short HEAD)
+          @"
+          Superalloy 3 (wavRely Mastering Systems) - Windows x64 VST3, commit $sha
+
+          Install
+            Copy the folder "Superalloy 3.vst3" into
+              C:\Program Files\Common Files\VST3
+            (administrator rights needed), then rescan plug-ins in the host.
+
+          Requirements
+            Windows 10 or 11, x64, a VST3 host.
+            The Microsoft Visual C++ Redistributable (x64), 2015-2022 or later.
+            It is present on any machine with Visual Studio; otherwise install it
+            from https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+          Tested on the build machine before packaging (reports included)
+            verifySuperalloy3    engine harness
+            hostcheckSuperalloy3 the VST3 in JUCE's VST3 host
+            pluginval            strictness 10, 44.1-352.8 kHz, blocks 1-4096
+
+          Built by GitHub Actions (windows-2025, MSVC). Unsigned: Windows does not
+          require a signature for VST3 plug-ins.
+          "@ -replace '(?m)^          ', '' | Set-Content -Encoding utf8 "$out\INSTALL.txt"
+          Compress-Archive -Path $out -DestinationPath pkg\Superalloy3-Windows-x64.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Superalloy3-Windows-x64
+          path: pkg/Superalloy3-Windows-x64.zip
+          retention-days: 90
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-reports
+          path: reports-ci/
+          retention-days: 90
